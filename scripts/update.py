@@ -87,7 +87,7 @@ def save(name, obj):
 
 
 def get(url, *, referer=None, timeout=30, tries=3, accept="text/html,application/json,*/*"):
-    """JPMorgan·Nasdaq·다음·FunETF 모두 일반 요청으로 열린다(2026-11-01 실측, curl_cffi 불필요).
+    """JPMorgan·Nasdaq·다음·모두 일반 요청으로 열린다(2026-11-01 실측, curl_cffi 불필요). 단 FunETF는 GitHub 러너 IP에서 403(2026-11-30)이라 러너에서는 네이버 증권으로 대신한다.
     막히면 curl_cffi(크롬 흉내)로 한 번 더 시도한다."""
     h = {"User-Agent": UA, "Accept": accept, "Accept-Language": "en-US,en;q=0.9,ko;q=0.8"}
     if referer:
@@ -572,22 +572,74 @@ def check_schedule(meta, divs):
 
 
 # ---------------------------------------------------------------- 국내 JEPQ형 ETF
+NAVER_ETF_DIV = ("https://m.stock.naver.com/front-api/stock/domestic/etf/dividendHistory/list"
+                 "?code={c}&page=1&pageSize=50&firstPageSize=50")
+NAVER_PRICE = "https://m.stock.naver.com/api/stock/{c}/price?pageSize=60&page={p}"
+
+
+def kr_hist_funetf(e):
+    """FunETF 분배 이력(1차). GitHub 러너(ubuntu) IP는 Cloudflare 403으로 막혀(2026-11-30 실측) 재시도하지 않는다."""
+    r = get(f"https://www.funetf.co.kr/api/public/product/view/etfdividend?itemId={e['isin']}",
+            referer="https://www.funetf.co.kr/", tries=1)
+    hist = {x[0]: x for x in e["history"]}
+    for x in r.json():
+        d = x.get("gijunYmd")
+        if d and x.get("divAmt") is not None:
+            hist[d] = [d, float(x["divAmt"]), float(x.get("divRt") or 0)]
+    return hist
+
+
+def kr_hist_add_new(hist, divs, closes):
+    """hist 에 없는 분배일만 더한다. 분배율 = 분배금 ÷ 직전 거래일 종가(FunETF divRt 와 같은 기준, 2026-11-30 최근 12회 대조).
+    그 날(또는 그 뒤) 시세가 아직 없으면 예정 분배일이라 다음 실행으로 미루고, 직전 종가가 없으면 값을 지어내지 않고 실패한다."""
+    hist = dict(hist)
+    for d in sorted(set(divs) - set(hist)):
+        if max(closes, default="") < d:
+            continue
+        prev = [c for c in closes if c < d]
+        if not prev:
+            raise RuntimeError(f"{d} 직전 거래일 종가 없음")
+        hist[d] = [d, divs[d], round(divs[d] / closes[max(prev)] * 100, 4)]
+    return hist
+
+
+def kr_hist_naver(code, e):
+    """네이버 증권(2차, 러너에서 열림 2026-11-30 실측). 분배일·금액은 FunETF와 같고, 없는 분배일만 시세로 분배율을 계산해 더한다."""
+    r = get(NAVER_ETF_DIV.format(c=code), tries=2, accept="application/json")
+    divs = {x["exDividendAt"].replace(".", ""): float(x["dividendAmount"])
+            for x in r.json()["result"]["result"] if x.get("exDividendAt") and x.get("dividendAmount") is not None}
+    hist = {x[0]: x for x in e["history"]}
+    new = sorted(set(divs) - set(hist))
+    if not new:
+        return hist
+    closes, page = {}, 1
+    while page <= 10:
+        rows = get(NAVER_PRICE.format(c=code, p=page), tries=2, accept="application/json").json()
+        if not rows:
+            break
+        closes.update({x["localTradedAt"].replace("-", ""): int(x["closePrice"].replace(",", "")) for x in rows})
+        if min(closes) < new[0]:
+            break
+        page += 1
+    return kr_hist_add_new(hist, divs, closes)
+
+
 def update_kr_etf():
     k = load("kr_etf")
     before = json.dumps(k, ensure_ascii=False)
     for code in k["order"]:
         e = k["etfs"][code]
+        hist = None
         try:
-            r = get(f"https://www.funetf.co.kr/api/public/product/view/etfdividend?itemId={e['isin']}",
-                    referer="https://www.funetf.co.kr/")
-            hist = {x[0]: x for x in e["history"]}
-            for x in r.json():
-                d = x.get("gijunYmd")
-                if d and x.get("divAmt") is not None:
-                    hist[d] = [d, float(x["divAmt"]), float(x.get("divRt") or 0)]
+            hist = kr_hist_funetf(e)
+        except Exception as ex_f:  # noqa: BLE001
+            try:
+                hist = kr_hist_naver(code, e)
+                notes.append(f"{e['name']} 분배금: FunETF 실패({ex_f}) → 네이버 증권으로 수집")
+            except Exception as ex_n:  # noqa: BLE001
+                errors.append(f"{e['name']} 분배금 수집 실패 — FunETF: {ex_f} / 네이버 증권: {ex_n}")
+        if hist:
             e["history"] = [hist[d] for d in sorted(hist)]
-        except Exception as ex:  # noqa: BLE001
-            errors.append(f"{e['name']} 분배금(FunETF) 수집 실패: {ex}")
         time.sleep(1)
     if json.dumps(k, ensure_ascii=False) != before:
         save("kr_etf", k)
@@ -693,11 +745,31 @@ def update_tr_compare():
 
 
 # ---------------------------------------------------------------- main
+
+# ---------------------------------------------------------------- 자체 점검
+def selftest():
+    """국내 ETF 분배율 계산 점검(네트워크 불필요)."""
+    h0 = {"20261014": ["20261014", 115.0, 0.9961]}
+    h1 = kr_hist_add_new(h0, {"20261014": 115.0, "20261112": 110.0}, {"20261110": 11040, "20261111": 11015, "20261112": 10900})
+    assert h1["20261112"] == ["20261112", 110.0, 0.9986] and h1["20261014"] == h0["20261014"], h1
+    assert kr_hist_add_new(h0, {"20261201": 110.0}, {"20261112": 10900}) == h0  # 시세가 아직 없는 예정 분배일은 더하지 않는다
+    try:
+        kr_hist_add_new(h0, {"20261112": 110.0}, {"20261112": 10900})
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("직전 종가가 없으면 실패해야 함")
+    print("selftest ok")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", choices=["dividends", "prices", "holdings", "kr_etf"])
     ap.add_argument("--force-holdings", action="store_true")
+    ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
+    if a.selftest:
+        return selftest()
     RUN.mkdir(exist_ok=True)
     for f in RUN.glob("*"):
         f.unlink()
