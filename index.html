@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="https://ttokjaetv.github.io/textsize-v1.js"></script>
 <title>JEPQ 분배 트래커 · 똑재TV</title>
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -59,7 +60,7 @@ h2{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balan
 .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid var(--line);padding-top:12px}
 .kv div{min-width:0} .kv dt{font-size:12px;color:var(--muted)} .kv dd{margin:2px 0 0;font-family:var(--f-num);font-size:15px;font-weight:600}
 @media (max-width:420px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(150px,calc(50% - 1px)),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .stat{background:var(--surface);padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .stat .t{font-size:12px;color:var(--muted)}
 .stat .v{font-family:var(--f-num);font-size:24px;font-weight:700;line-height:1.2}
@@ -105,11 +106,12 @@ tr.ref td{background:var(--accent-soft)}
 .notes{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:16px}
 .notes p{margin:0;max-width:72ch}
 .notes a{color:var(--accent)}
-.hold{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;align-items:stretch}
+/* 글씨를 키우면 두 칸이 좁아 겹친다 → 모자라면 아래로 (media query는 확대를 모른다) */
+.hold{display:flex;flex-wrap:wrap;gap:16px;align-items:stretch}
+.hold>.hcol{flex:2 1 260px}.hold>.hpanel{flex:3 1 390px;min-width:0}
 .hcol{display:flex;flex-direction:column;gap:16px;min-width:0}
 .hcol>.donut-wrap{flex:1 1 auto}
 .hcol .h3,.hpanel .h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-@media (max-width:720px){.hold{grid-template-columns:1fr}}
 .donut-wrap{display:flex;align-items:center;justify-content:center} .donut-wrap svg{width:100%;max-width:300px;height:auto}
 .ahbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
 .htoggle{display:block;width:100%;margin-top:12px;padding:9px 12px;font:inherit;font-size:14px;font-weight:600;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;cursor:pointer}
@@ -133,7 +135,7 @@ tr.ref td{background:var(--accent-soft)}
 .htable tr.other td:nth-child(4){color:var(--ink)}
 .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .hmbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}
-.hmbar select{font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.hmbar select{max-width:100%;min-width:0;font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
 .hmbar select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .h3{font-size:14px;margin:0 0 10px;font-weight:700}
 .h3 .cap{font-weight:400;font-size:12px;margin-left:6px}
@@ -172,6 +174,7 @@ tr.sum td{border-top:1px solid var(--ink);font-weight:700}
 .estbox .en{margin:10px 0 0;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
 @media (min-width:720px){.estbox li .sub{flex-basis:auto}}
 .ptip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px;line-height:1.5;box-shadow:0 2px 8px rgba(0,0,0,.08);white-space:nowrap}
+#pchart,#trchart{touch-action:manipulation}
 .next{background:var(--accent-soft);border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.5;display:flex;flex-direction:column;gap:8px}
 .next .nh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .next .nh b{font-weight:700} .next .nh .q{color:var(--muted)}
@@ -469,6 +472,15 @@ const S=[
 ];
 $('stats').innerHTML=S.map(([t,v,c,s,x])=>`<div class="stat"><span class="t">${t}</span><span class="v ${c}">${v}</span><span class="s">${String(s).split(/ · |, /).filter(Boolean).map(t=>`<span class="ln">${t}</span>`).join('')}</span>${x?`<div class="mini">${x}</div>`:''}</div>`).join('');
 
+// ---- 그래프 툴팁 (주가 흐름 p·TR 비교 tr 공용). 터치는 눌러서 띄우고 그래프 밖을 누르면 닫는다
+const hideTip=p=>{$(p+'tip').hidden=true;document.getElementById(p+'cross')?.setAttribute('visibility','hidden');};
+function bindTip(p,move){const svg=$(p+'chart'); svg.onpointermove=svg.onpointerdown=move; svg.onpointercancel=()=>hideTip(p);
+  svg.onpointerleave=e=>{if(e.pointerType!=='touch')hideTip(p);};}
+// 좌표는 레이아웃 px(글씨 확대와 무관). 가로 스크롤 상자의 보이는 범위 안에 두고, 오른쪽이 넘치면 왼쪽으로 뒤집는다
+function placeTip(svg,tip,frac){const box=svg.parentElement, l=box.scrollLeft, r=l+box.clientWidth, px=frac*(svg.clientWidth||svg.getBoundingClientRect().width), w=tip.offsetWidth;
+  tip.style.left=Math.max(l,Math.min(px+12+w>r?px-12-w:px+12,r-w))+'px'; tip.style.top='8px';}
+document.addEventListener('pointerdown',e=>['p','tr'].forEach(p=>{if(!e.target.closest('#'+p+'chart'))hideTip(p);}));
+
 // ---- 주가 흐름
 (function(){
   const rows=PRICES.rows, last=rows[rows.length-1];
@@ -514,14 +526,13 @@ $('stats').innerHTML=S.map(([t,v,c,s,x])=>`<div class="stat"><span class="t">${t
     s+=`<text x="${lx+7}" y="${yb}" font-size="11" font-weight="600" style="fill:var(--ink)">$${end[1].toFixed(2)}</text>`;
     s+=`<line id="pcross" x1="0" x2="0" y1="${pt}" y2="${H-pb}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/>`;
     const svg=$('pchart'); svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.style.width='100%'; svg.style.minWidth='600px'; svg.innerHTML=s;
-    svg.onmousemove=e=>{const b=svg.getBoundingClientRect(), x=(e.clientX-b.left)*W/b.width;
-      if(x<pl||x>W-pr2){svg.onmouseleave();return;}
+    bindTip('p',e=>{const b=svg.getBoundingClientRect(), x=(e.clientX-b.left)*W/b.width;
+      if(x<pl||x>W-pr2){hideTip('p');return;}
       const t=t0+(x-pl)/(W-pl-pr2)*(t1-t0); let lo2=0,hi2=sub.length-1;
       while(hi2-lo2>1){const mid=(lo2+hi2)>>1; (+new Date(sub[mid][0])<=t)?lo2=mid:hi2=mid;}
       const r=sub[lo2], cx=xS(r[0]); const c=document.getElementById('pcross'); c.setAttribute('x1',cx);c.setAttribute('x2',cx);c.setAttribute('visibility','visible');
       const tip=$('ptip'); tip.hidden=false; tip.innerHTML=`<b>${fmtD(r[0])}</b><br>주가 $${r[1].toFixed(2)}<br><span style="color:var(--up)">재투자 $${tr(r).toFixed(2)}</span>`;
-      const px=(cx/W)*b.width; tip.style.left=Math.min(px+10,b.width-130)+'px'; tip.style.top='8px';};
-    svg.onmouseleave=()=>{$('ptip').hidden=true;const c=document.getElementById('pcross');if(c)c.setAttribute('visibility','hidden');};
+      placeTip(svg,tip,cx/W);});
   }
   const preset=yrs=>{let from=rows[0][0];if(yrs){const d=new Date(last[0]);d.setFullYear(d.getFullYear()-yrs);from=d.toISOString().slice(0,10);}draw(from,last[0]);};
   const press=b=>document.querySelectorAll('#prange button').forEach(x=>x.setAttribute('aria-pressed',x===b));
@@ -574,16 +585,14 @@ $('stats').innerHTML=S.map(([t,v,c,s,x])=>`<div class="stat"><span class="t">${t
     lab.forEach(a=>{s+=`<rect x="${lx+8}" y="${a.y-8}" width="8" height="8" rx="2" fill="${col(a.t)}"/><text x="${lx+20}" y="${a.y}" font-size="11" ${a.t===HERO?'font-weight="700" ':''}style="fill:var(--ink)">${a.t} ${pct(a.val,0)}</text>`;});
     s+=`<line id="trcross" x1="0" x2="0" y1="${pt}" y2="${H-pb}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/>`;
     const svg=$('trchart'); svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.style.width='100%'; svg.style.minWidth='600px'; svg.innerHTML=s;
-    const hide=()=>{$('trtip').hidden=true;const c=document.getElementById('trcross');if(c)c.setAttribute('visibility','hidden');};
-    svg.onpointermove=e=>{const bb=svg.getBoundingClientRect(), x=(e.clientX-bb.left)*W/bb.width;
-      if(x<pl||x>W-pr2){hide();return;}
+    bindTip('tr',e=>{const bb=svg.getBoundingClientRect(), x=(e.clientX-bb.left)*W/bb.width;
+      if(x<pl||x>W-pr2){hideTip('tr');return;}
       const t=t0+(x-pl)/(W-pl-pr2)*(t1-t0); let a=0,z=sub.length-1;
       while(z-a>1){const m=(a+z)>>1; (+new Date(sub[m][0])<=t)?a=m:z=m;}
       const r=sub[a], cx=xS(r[0]), c=document.getElementById('trcross'); c.setAttribute('x1',cx);c.setAttribute('x2',cx);c.setAttribute('visibility','visible');
       const tip=$('trtip'); tip.hidden=false;
       tip.innerHTML=`<b>${fmtD(r[0])}</b>`+T.map((tk,j)=>[tk,v(r,j+1)]).sort((p,q)=>q[1]-p[1]).map(([tk,x2])=>`<br><i style="background:${col(tk)}"></i>${tk===HERO?`<b>${tk} ${pct(x2,1)}</b>`:`${tk} ${pct(x2,1)}`}`).join('');
-      const px=cx/W*bb.width, w=tip.offsetWidth; tip.style.left=(px+12+w>bb.width?Math.max(0,px-12-w):px+12)+'px'; tip.style.top='8px';};
-    svg.onpointerleave=hide;
+      placeTip(svg,tip,cx/W);});
   }
   const press=b=>document.querySelectorAll('#trange button').forEach(x=>x.setAttribute('aria-pressed',x===b));
   document.querySelectorAll('#trange button').forEach(b=>b.addEventListener('click',()=>{press(b);draw(+b.dataset.y);}));
