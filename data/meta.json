@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17",
+ "updated": "2026-12-19",
  "splits": [],
  "names_ko": {
   "AAPL": "애플",
@@ -166,12 +166,85 @@
     "record": "2026-12-15",
     "pay": "2026-12-17",
     "kind": "capgain"
+   },
+   {
+    "ex": "2027-02-01",
+    "record": "2027-02-01",
+    "pay": "2027-02-03",
+    "kind": "income"
+   },
+   {
+    "ex": "2027-03-01",
+    "record": "2027-03-01",
+    "pay": "2027-03-03",
+    "kind": "income"
+   },
+   {
+    "ex": "2027-04-01",
+    "record": "2027-04-01",
+    "pay": "2027-04-05",
+    "kind": "income"
+   },
+   {
+    "ex": "2027-05-03",
+    "record": "2027-05-03",
+    "pay": "2027-05-05",
+    "kind": "income"
+   },
+   {
+    "ex": "2027-06-01",
+    "record": "2027-06-01",
+    "pay": "2027-06-03",
+    "kind": "income"
+   },
+   {
+    "ex": "2027-07-01",
+    "record": "2027-07-01",
+    "pay": "2027-07-06",
+    "kind": "income"
+   },
+   {
+    "ex": "2027-08-02",
+    "record": "2027-08-02",
+    "pay": "2027-08-04",
+    "kind": "income"
+   },
+   {
+    "ex": "2027-09-01",
+    "record": "2027-09-01",
+    "pay": "2027-09-03",
+    "kind": "income"
+   },
+   {
+    "ex": "2027-10-01",
+    "record": "2027-10-01",
+    "pay": "2027-10-05",
+    "kind": "income"
+   },
+   {
+    "ex": "2027-11-01",
+    "record": "2027-11-01",
+    "pay": "2027-11-03",
+    "kind": "income"
+   },
+   {
+    "ex": "2027-12-01",
+    "record": "2027-12-01",
+    "pay": "2027-12-03",
+    "kind": "income"
+   },
+   {
+    "ex": "2027-12-15",
+    "record": "2027-12-15",
+    "pay": "2027-12-17",
+    "kind": "capgain"
    }
   ],
   "urls": {
-   "2026": "https://am.jpmorgan.com/content/dam/jpm-am-aem/americas/us/en/supplemental/income-distribution-rates/jpmorgan-etfs-2026-distribution-notice.pdf"
+   "2026": "https://am.jpmorgan.com/content/dam/jpm-am-aem/americas/us/en/supplemental/income-distribution-rates/jpmorgan-etfs-2026-distribution-notice.pdf",
+   "2027": "https://am.jpmorgan.com/content/dam/jpm-am-aem/americas/us/en/supplemental/income-distribution-rates/jpmorgan-etfs-2027-distribution-notice.pdf"
   },
   "source": "J.P. Morgan Exchange-Traded Fund Trust Dividend Calendar (PDF)",
-  "checked": "2026-11-01"
+  "checked": "2026-12-19"
  }
 }
