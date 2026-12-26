@@ -4,7 +4,7 @@
   "494300",
   "441680"
  ],
- "fee_source": "KOFIA 금융투자협회 전자공시 2026-10-30",
+ "fee_source": "KOFIA 금융투자협회 전자공시 2026-11-30",
  "listed_source": "FunETF 상품 정보 상장일·기초지수 (2026-11-01 확인)",
  "cost_source": "KOFIA 금융투자협회 전자공시 펀드별 보수비용비교 (단위 %, 실부담비용 = 총보수 + 기타비용 + 매매·중개수수료 + 판매수수료). 정본은 이 PC의 월별 스냅샷(실부담비용_YYYY-MM-DD.json)을 apply_to_trackers.py 로 일괄 반영한 값이며, GitHub 러너에서는 KOFIA 접속이 막혀 update.py 라이브 조회는 보조(실패해도 기존 값 유지)",
  "etfs": {
@@ -163,13 +163,13 @@
    ],
    "listed": "2024-06-25",
    "cost": {
-    "basis": "2026-10-30",
+    "basis": "2026-11-30",
     "total_fee": 0.25,
-    "other": 0.0911,
-    "ter": 0.3411,
-    "trading": 0.113,
+    "other": 0.0908,
+    "ter": 0.3408,
+    "trading": 0.11,
     "sales": 0.0,
-    "real": 0.4541,
+    "real": 0.4508,
     "kofia_code": "K55301EB5578"
    }
   },
@@ -308,13 +308,13 @@
    ],
    "listed": "2024-10-22",
    "cost": {
-    "basis": "2026-10-30",
+    "basis": "2026-11-30",
     "total_fee": 0.25,
-    "other": 0.1,
-    "ter": 0.35,
-    "trading": 0.1451,
+    "other": 0.0993,
+    "ter": 0.3493,
+    "trading": 0.1383,
     "sales": 0.0,
-    "real": 0.4951,
+    "real": 0.4876,
     "kofia_code": "K55105EE2919"
    }
   },
@@ -578,13 +578,13 @@
    ],
    "listed": "2022-09-22",
    "cost": {
-    "basis": "2026-10-30",
+    "basis": "2026-11-30",
     "total_fee": 0.37,
-    "other": 0.0998,
-    "ter": 0.4698,
-    "trading": 0.0237,
+    "other": 0.0999,
+    "ter": 0.4699,
+    "trading": 0.0242,
     "sales": 0.0,
-    "real": 0.4935,
+    "real": 0.4941,
     "kofia_code": "K55301DX0400"
    }
   }
